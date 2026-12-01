@@ -22,6 +22,7 @@
 -- ---------------------------------------------------------------------------
 -- 0. Limpieza (orden inverso a las dependencias)
 -- ---------------------------------------------------------------------------
+DROP TABLE IF EXISTS public.tax_settings           CASCADE;
 DROP TABLE IF EXISTS public.application_audit_logs CASCADE;
 DROP TABLE IF EXISTS public.florist_applications   CASCADE;
 DROP TABLE IF EXISTS public.florist_invitations    CASCADE;
@@ -184,6 +185,11 @@ CREATE TABLE public.orders (
     paid_at                  TIMESTAMPTZ,
     stripe_session_id        TEXT,
     stripe_payment_intent_id TEXT,
+    -- Impuesto aplicado (copia de tax_settings al crear el pedido)
+    tax_name                 TEXT,
+    tax_rate                 NUMERIC(5,4),
+    tax_included             BOOLEAN,
+    tax_amount               NUMERIC(10,2),
     created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -253,6 +259,21 @@ CREATE TABLE public.application_audit_logs (
 CREATE INDEX idx_audit_logs_application ON public.application_audit_logs(application_id);
 
 -- ---------------------------------------------------------------------------
+-- 6b. Configurador de impuestos (una sola fila, editable en /admin/impuestos)
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.tax_settings (
+    id                  TEXT PRIMARY KEY DEFAULT 'default' CHECK (id = 'default'),
+    tax_name            TEXT NOT NULL DEFAULT 'IVA',
+    rate                NUMERIC(5,4) NOT NULL DEFAULT 0.16 CHECK (rate >= 0 AND rate <= 0.5),
+    prices_include_tax  BOOLEAN NOT NULL DEFAULT TRUE,
+    apply_to_shipping   BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_by          TEXT
+);
+
+INSERT INTO public.tax_settings (id) VALUES ('default');
+
+-- ---------------------------------------------------------------------------
 -- 7. Seguridad: RLS con acceso abierto (solo para desarrollo / demo escolar)
 -- ---------------------------------------------------------------------------
 DO $$
@@ -262,7 +283,7 @@ BEGIN
     FOREACH t IN ARRAY ARRAY[
         'communities', 'categories', 'profiles', 'florists', 'catalog_products',
         'product_offers', 'orders', 'florist_invitations', 'florist_applications',
-        'application_audit_logs'
+        'application_audit_logs', 'tax_settings'
     ]
     LOOP
         EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);

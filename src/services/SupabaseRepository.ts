@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { ILunariaRepository } from './repository';
-import { TableName, fromRow, toRow } from './supabaseMapping';
+import { TableName, fromRow, toRow, ORDER_TAX_COLUMNS } from './supabaseMapping';
+import { DEFAULT_TAX_SETTINGS } from '../utils/taxes';
 import { seedDatabase } from './supabaseSeed';
 import {
   Florist,
@@ -17,7 +18,22 @@ import {
   FloristStatus,
   RegistrationMethod,
   Profile,
+  TaxSettings,
 } from '../types';
+
+/** PostgREST responde PGRST204 cuando se escribe una columna que no existe. */
+const isMissingTaxColumn = (error: { code?: string; message?: string }) =>
+  error.code === 'PGRST204' && ORDER_TAX_COLUMNS.some((c) => error.message?.includes(c));
+
+let warnedTaxMigration = false;
+function warnTaxMigration() {
+  if (warnedTaxMigration) return;
+  warnedTaxMigration = true;
+  console.warn(
+    '[Supabase] Falta la migración supabase/migrations/004_impuestos.sql: el configurador de impuestos ' +
+      'usa los valores por defecto y los pedidos se guardan sin desglose. Ejecútala en el SQL Editor.'
+  );
+}
 
 /** Comunidad por defecto cuando un formulario no envía una (debe existir en `communities`). */
 const DEFAULT_COMMUNITY_ID = 'com-tlaxcala-centro';
@@ -669,11 +685,14 @@ export class SupabaseRepository implements ILunariaRepository {
     let created: Order | null = null;
     for (let attempt = 0; attempt < 5 && !created; attempt++) {
       const id = `LUN-${Math.floor(1000 + Math.random() * 9000)}`;
-      const { data, error } = await supabase
-        .from('orders')
-        .insert(toRow('orders', { ...base, id }))
-        .select()
-        .single();
+      let row = toRow('orders', { ...base, id });
+      let { data, error } = await supabase.from('orders').insert(row).select().single();
+      if (error && isMissingTaxColumn(error)) {
+        // Base sin la migración 004: guardar el pedido sin las columnas de impuesto
+        warnTaxMigration();
+        row = Object.fromEntries(Object.entries(row).filter(([k]) => !ORDER_TAX_COLUMNS.includes(k)));
+        ({ data, error } = await supabase.from('orders').insert(row).select().single());
+      }
       if (!error) created = fromRow<Order>('orders', data);
       else if (error.code !== '23505') {
         throw new Error(`[Supabase] No se pudo crear el pedido: ${error.message}`);
@@ -730,6 +749,35 @@ export class SupabaseRepository implements ILunariaRepository {
 
   async saveProfile(profile: Profile): Promise<Profile> {
     return this.upsertFull<Profile>('profiles', { ...profile, updatedAt: new Date().toISOString() });
+  }
+
+  // ===========================================================================
+  // Configurador de impuestos
+  // ===========================================================================
+
+  /** Configuración vigente. Si la tabla aún no existe (falta migración 004), usa los valores por defecto. */
+  async getTaxSettings(): Promise<TaxSettings> {
+    const { data, error } = await supabase.from('tax_settings').select('*').eq('id', 'default').maybeSingle();
+    if (error) {
+      warnTaxMigration();
+      return DEFAULT_TAX_SETTINGS;
+    }
+    return data ? { ...DEFAULT_TAX_SETTINGS, ...fromRow<TaxSettings>('tax_settings', data) } : DEFAULT_TAX_SETTINGS;
+  }
+
+  async saveTaxSettings(settings: TaxSettings): Promise<TaxSettings> {
+    const { data, error } = await supabase
+      .from('tax_settings')
+      .upsert(toRow('tax_settings', { ...settings, id: 'default', updatedAt: new Date().toISOString() }))
+      .select()
+      .single();
+    if (error) {
+      throw new Error(
+        `No se pudo guardar la configuración de impuestos: ${error.message}. ` +
+          '¿Ya ejecutaste supabase/migrations/004_impuestos.sql en el SQL Editor de Supabase?'
+      );
+    }
+    return fromRow<TaxSettings>('tax_settings', data);
   }
 
   // ===========================================================================

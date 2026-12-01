@@ -13,7 +13,9 @@ import {
   FloristInvitation,
   FloristApplication,
   ApplicationAuditLog,
+  TaxSettings,
 } from '../types';
+import { DEFAULT_TAX_SETTINGS } from '../utils/taxes';
 import {
   INITIAL_COMMUNITIES,
   INITIAL_CATEGORIES,
@@ -138,6 +140,10 @@ export interface ILunariaRepository {
   getProfileById(id: string): Promise<Profile | null>;
   saveProfile(profile: Profile): Promise<Profile>;
 
+  // Configurador de impuestos
+  getTaxSettings(): Promise<TaxSettings>;
+  saveTaxSettings(settings: TaxSettings): Promise<TaxSettings>;
+
   // Reset demo
   resetToInitialSeed(): Promise<void>;
 }
@@ -153,6 +159,7 @@ const STORAGE_KEYS = {
   INVITATIONS: 'lunaria_demo_invitations_v1',
   APPLICATIONS: 'lunaria_demo_applications_v1',
   AUDIT_LOGS: 'lunaria_demo_audit_logs_v1',
+  TAX_SETTINGS: 'lunaria_demo_tax_settings_v1',
 };
 
 class LocalStorageRepository implements ILunariaRepository {
@@ -946,6 +953,16 @@ class LocalStorageRepository implements ILunariaRepository {
   }
 
   // --- RESET DEMO ---
+  async getTaxSettings(): Promise<TaxSettings> {
+    return this.getStorage(STORAGE_KEYS.TAX_SETTINGS, DEFAULT_TAX_SETTINGS);
+  }
+
+  async saveTaxSettings(settings: TaxSettings): Promise<TaxSettings> {
+    const saved = { ...settings, id: 'default', updatedAt: new Date().toISOString() };
+    this.setStorage(STORAGE_KEYS.TAX_SETTINGS, saved);
+    return saved;
+  }
+
   async resetToInitialSeed(): Promise<void> {
     this.setStorage(STORAGE_KEYS.COMMUNITIES, INITIAL_COMMUNITIES);
     this.setStorage(STORAGE_KEYS.CATEGORIES, INITIAL_CATEGORIES);

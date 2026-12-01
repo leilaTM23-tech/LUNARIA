@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart, getDeliveryFee } from '../../context/CartContext';
+import { computeTax, formatMXN } from '../../utils/taxes';
+import { TaxLine, sumTaxBreakdowns } from '../../components/common/TaxLine';
 import { useRequiredUser } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { DeliveryMethod, Address, Order } from '../../types';
@@ -20,7 +22,7 @@ import {
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
-  const { items, groupedByFlorist, createCheckoutOrders, clearCart } = useCart();
+  const { items, groupedByFlorist, createCheckoutOrders, clearCart, taxSettings } = useCart();
   const currentUser = useRequiredUser();
   const { communities, selectedCommunity } = useMarketplace();
 
@@ -178,10 +180,12 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  const grandTotal = groupedByFlorist.reduce((acc, g) => {
-    const fee = deliveryMethod === 'delivery' ? getDeliveryFee(g.florist, targetCommunityId) : 0;
-    return acc + g.subtotal + fee;
-  }, 0);
+  // Mismo cálculo que createCheckoutOrders: lo que se muestra es lo que se guarda y se cobra
+  const groupTaxes = groupedByFlorist.map((g) =>
+    computeTax(g.subtotal, deliveryMethod === 'delivery' ? getDeliveryFee(g.florist, targetCommunityId) : 0, taxSettings)
+  );
+  const totalTax = sumTaxBreakdowns(groupTaxes);
+  const grandTotal = totalTax?.total ?? 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -432,8 +436,8 @@ export const CheckoutPage: React.FC = () => {
           </h2>
 
           <div className="space-y-3 text-xs border-b border-[#F2ECE4] pb-4">
-            {groupedByFlorist.map((group) => {
-              const fee = deliveryMethod === 'delivery' ? getDeliveryFee(group.florist, targetCommunityId) : 0;
+            {groupedByFlorist.map((group, idx) => {
+              const fee = groupTaxes[idx].deliveryFee;
               return (
                 <div key={group.florist.id} className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] space-y-1">
                   <div className="font-semibold text-[#2C2825]">{group.florist.commercialName}</div>
@@ -443,16 +447,23 @@ export const CheckoutPage: React.FC = () => {
                   <div className="text-[11px] text-[#5A735E]">
                     Envío: {deliveryMethod === 'delivery' ? `$${fee} MXN` : 'Sin costo (Recolección)'}
                   </div>
+                  {groupedByFlorist.length > 1 && (
+                    <div className="text-[11px] text-[#7A736E]">Total de este pedido: {formatMXN(groupTaxes[idx].total)} MXN</div>
+                  )}
                 </div>
               );
             })}
+          </div>
+
+          <div className="space-y-2 text-xs">
+            <TaxLine tax={totalTax} />
           </div>
 
           <div className="flex items-baseline justify-between">
             <span className="text-sm font-semibold text-[#2C2825]">Total a liquidar:</span>
             <div className="text-right">
               <span className="text-2xl font-bold text-[#2C2825] tabular-nums">
-                ${grandTotal.toLocaleString('es-MX')}
+                {formatMXN(grandTotal)}
               </span>
               <span className="text-xs text-[#8A8179] ml-1">MXN</span>
             </div>
@@ -464,7 +475,7 @@ export const CheckoutPage: React.FC = () => {
             className="w-full py-4 bg-[#2C2825] hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
           >
             <CreditCard className="w-4 h-4" />
-            <span>{isSubmitting ? 'Preparando pago...' : `Pagar $${grandTotal.toLocaleString('es-MX')} MXN con tarjeta`}</span>
+            <span>{isSubmitting ? 'Preparando pago...' : `Pagar ${formatMXN(grandTotal)} MXN con tarjeta`}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 

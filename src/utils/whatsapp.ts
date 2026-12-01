@@ -1,4 +1,5 @@
 import { Order } from '../types';
+import { orderProductsSubtotal, orderTaxBreakdown, formatRate } from './taxes';
 
 /**
  * Genera la URL oficial de WhatsApp (wa.me) con el mensaje preformateado y limpio.
@@ -23,6 +24,12 @@ export function generateWhatsAppOrderUrl(order: Order): string {
   const cardStr = order.cardMessage ? `\n💌 Mensaje para tarjeta: "${order.cardMessage}"` : '';
   const notesStr = order.specialNotes ? `\n📝 Notas adicionales: ${order.specialNotes}` : '';
 
+  const tax = orderTaxBreakdown(order);
+  const taxStr =
+    tax && tax.taxAmount > 0
+      ? `\n🧾 *${tax.taxName} (${formatRate(tax.rate)})${tax.included ? ' incluido' : ''}:* $${tax.taxAmount.toLocaleString('es-MX')} MXN`
+      : '';
+
   const isPaid = order.paymentStatus === 'paid';
   const paymentLine = isPaid
     ? 'Ya realicé el *pago en línea* de este pedido en Lunaria (tarjeta, vía Stripe).'
@@ -35,8 +42,8 @@ Hola, soy *${order.buyerName}*. ${paymentLine} Me gustaría coordinar los detall
 📦 *Detalle del pedido:*
 ${itemsList}
 
-💰 *Subtotal productos:* $${(order.totalAmount - order.deliveryFee).toLocaleString('es-MX')} MXN
-🚚 *Costo de envío:* ${order.deliveryFee > 0 ? `$${order.deliveryFee} MXN` : 'Sin costo (Recolección)'}
+💰 *Subtotal productos:* $${orderProductsSubtotal(order).toLocaleString('es-MX')} MXN
+🚚 *Costo de envío:* ${order.deliveryFee > 0 ? `$${order.deliveryFee} MXN` : 'Sin costo (Recolección)'}${taxStr}
 🏷️ *${isPaid ? 'TOTAL PAGADO' : 'TOTAL'}:* $${order.totalAmount.toLocaleString('es-MX')} MXN
 
 📍 *Modalidad:* ${deliveryTypeStr}${dateStr}${cardStr}${notesStr}

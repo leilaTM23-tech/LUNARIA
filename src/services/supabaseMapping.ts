@@ -18,7 +18,8 @@ export type TableName =
   | 'orders'
   | 'florist_invitations'
   | 'florist_applications'
-  | 'application_audit_logs';
+  | 'application_audit_logs'
+  | 'tax_settings';
 
 /** Campos (en camelCase) que se guardan en cada tabla. */
 export const TABLE_FIELDS: Record<TableName, string[]> = {
@@ -50,7 +51,7 @@ export const TABLE_FIELDS: Record<TableName, string[]> = {
     'deliveryAddress', 'deliveryCommunityId', 'deliveryCommunityName', 'scheduledDate',
     'scheduledTimeWindow', 'cardMessage', 'specialNotes', 'status', 'statusHistory',
     'whatsappMessageSent', 'paymentStatus', 'paidAt', 'stripeSessionId', 'stripePaymentIntentId',
-    'createdAt', 'updatedAt',
+    'taxName', 'taxRate', 'taxIncluded', 'taxAmount', 'createdAt', 'updatedAt',
   ],
   florist_invitations: [
     'id', 'email', 'businessName', 'token', 'tokenHash', 'expiresAt', 'usedAt', 'revokedAt',
@@ -67,6 +68,7 @@ export const TABLE_FIELDS: Record<TableName, string[]> = {
     'id', 'applicationId', 'actorId', 'actorName', 'action', 'previousStatus', 'newStatus', 'notes',
     'createdAt',
   ],
+  tax_settings: ['id', 'taxName', 'rate', 'pricesIncludeTax', 'applyToShipping', 'updatedAt', 'updatedBy'],
 };
 
 /** Columnas cuyo nombre no es la simple conversión a snake_case. */
@@ -75,7 +77,12 @@ const COLUMN_RENAMES: Partial<Record<TableName, Record<string, string>>> = {
 };
 
 /** Columnas NUMERIC: PostgREST puede devolverlas como string, las normalizamos a number. */
-const NUMERIC_FIELDS = new Set(['rating', 'price', 'comparePrice', 'totalAmount', 'deliveryFee']);
+const NUMERIC_FIELDS = new Set([
+  'rating', 'price', 'comparePrice', 'totalAmount', 'deliveryFee', 'taxRate', 'taxAmount', 'rate',
+]);
+
+/** Columnas de impuestos de `orders` (migración 004). Si la base aún no la tiene, se omiten. */
+export const ORDER_TAX_COLUMNS = ['tax_name', 'tax_rate', 'tax_included', 'tax_amount'];
 
 const toSnake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 

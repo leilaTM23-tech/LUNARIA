@@ -14,6 +14,7 @@ import Stripe from 'stripe';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { fromRow, toRow } from '../src/services/supabaseMapping.ts';
 import type { Order, ProductOffer } from '../src/types/index.ts';
+import { formatRate } from '../src/utils/taxes.ts';
 
 export interface PaymentsConfig {
   stripeSecretKey?: string;
@@ -68,8 +69,28 @@ export function buildLineItems(orders: Order[]): Stripe.Checkout.SessionCreatePa
         },
       });
     }
+    // Impuesto trasladado: solo es una línea aparte cuando los precios NO lo incluían.
+    // (Si ya venía incluido, forma parte de los precios de arriba.)
+    if (order.taxIncluded === false && (order.taxAmount ?? 0) > 0) {
+      lines.push({
+        quantity: 1,
+        price_data: {
+          currency: 'mxn',
+          unit_amount: toCents(order.taxAmount!),
+          product_data: {
+            name: `${order.taxName || 'IVA'} (${formatRate(order.taxRate ?? 0)})`,
+            description: `${order.floristName} · Pedido #${order.id}`,
+          },
+        },
+      });
+    }
   }
   return lines;
+}
+
+/** Suma en centavos de las líneas de cobro. */
+export function linesTotalCents(lines: Stripe.Checkout.SessionCreateParams.LineItem[]): number {
+  return lines.reduce((acc, l) => acc + (l.price_data?.unit_amount ?? 0) * (l.quantity ?? 1), 0);
 }
 
 /**
@@ -228,6 +249,12 @@ export function createPaymentsApi(config: PaymentsConfig): express.Express {
       }
       if (orders.some((o) => o.status !== 'awaiting_payment')) {
         res.status(409).json({ error: 'Alguno de los pedidos ya no está esperando pago (¿fue cancelado?).' });
+        return;
+      }
+      // Lo que se cobra (productos + envío + impuesto agregado) debe coincidir con el total del pedido
+      const inconsistent = orders.find((o) => linesTotalCents(buildLineItems([o])) !== toCents(o.totalAmount));
+      if (inconsistent) {
+        res.status(409).json({ error: `El total del pedido #${inconsistent.id} no coincide con su desglose.` });
         return;
       }
       if (new Set(orders.map((o) => o.buyerId)).size > 1) {

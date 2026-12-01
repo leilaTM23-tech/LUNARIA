@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
+import { TaxLine, sumTaxBreakdowns } from '../../components/common/TaxLine';
 import {
   Trash2,
   ArrowRight,
@@ -201,6 +202,8 @@ export const CartPage: React.FC = () => {
                 MXN
               </span>
             </div>
+
+            <TaxLine tax={sumTaxBreakdowns(groupedByFlorist.map((g) => g.tax))} />
 
             <p className="text-[11px] text-[#8A8179]">
               * Puedes elegir recolección en taller en el siguiente paso para entrega sin costo de envío.

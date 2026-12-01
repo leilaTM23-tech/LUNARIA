@@ -283,8 +283,28 @@ export interface Order {
   paidAt?: string;
   stripeSessionId?: string;
   stripePaymentIntentId?: string;
+  // Impuesto aplicado al crear el pedido (copia de la configuración vigente en ese momento).
+  // Pedidos anteriores al configurador no los tienen.
+  taxName?: string;        // Ej. "IVA"
+  taxRate?: number;        // Ej. 0.16
+  taxIncluded?: boolean;   // true = el precio ya incluía el impuesto; false = se sumó al total
+  taxAmount?: number;      // Monto del impuesto en MXN
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Configuración global del cálculo de impuestos (una sola fila, id = 'default').
+ * La edita el administrador en /admin/impuestos.
+ */
+export interface TaxSettings {
+  id: string;
+  taxName: string;            // Nombre que ve el comprador, ej. "IVA"
+  rate: number;               // Tasa decimal: 0.16 = 16 %
+  pricesIncludeTax: boolean;  // true = los precios publicados ya incluyen el impuesto (lo usual en México)
+  applyToShipping: boolean;   // true = el envío también causa impuesto
+  updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CartItem {

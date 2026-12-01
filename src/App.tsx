@@ -46,6 +46,7 @@ import { AdminCommunitiesPage } from './pages/admin/AdminCommunitiesPage';
 import { AdminCatalogPage } from './pages/admin/AdminCatalogPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { AdminTaxesPage } from './pages/admin/AdminTaxesPage';
 
 export default function App() {
   return (
@@ -103,6 +104,7 @@ export default function App() {
                     <Route path="/admin/catalogo" element={<AdminCatalogPage />} />
                     <Route path="/admin/pedidos" element={<AdminOrdersPage />} />
                     <Route path="/admin/reportes" element={<AdminReportsPage />} />
+                    <Route path="/admin/impuestos" element={<AdminTaxesPage />} />
                     <Route path="/test-supabase" element={<SupabaseTestPage />} />
                   </Route>
 

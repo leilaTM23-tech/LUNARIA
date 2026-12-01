@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { CartItem, ProductOffer, CatalogProduct, Florist, Order, DeliveryMethod, Address } from '../types';
+import { CartItem, ProductOffer, CatalogProduct, Florist, Order, DeliveryMethod, Address, TaxSettings } from '../types';
 import { repository } from '../services/repository';
+import { computeTax, orderTaxFields, DEFAULT_TAX_SETTINGS, TaxBreakdown } from '../utils/taxes';
 import { useMarketplace } from './MarketplaceContext';
 
 const DEFAULT_DELIVERY_FEE = 50;
@@ -22,6 +23,7 @@ interface FloristOrderGroup {
   subtotal: number;
   deliveryFee: number;
   total: number;
+  tax: TaxBreakdown;
 }
 
 interface CartContextType {
@@ -34,6 +36,8 @@ interface CartContextType {
   subtotal: number;
   groupedByFlorist: FloristOrderGroup[];
   isMultiFloristCart: boolean;
+  /** Configuración de impuestos vigente (la define el administrador). */
+  taxSettings: TaxSettings;
   createCheckoutOrders: (params: {
     buyerId: string;
     buyerName: string;
@@ -64,6 +68,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return [];
     }
   });
+
+  const [taxSettings, setTaxSettings] = useState<TaxSettings>(DEFAULT_TAX_SETTINGS);
+  useEffect(() => {
+    repository.getTaxSettings().then(setTaxSettings).catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -146,17 +155,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const groupSubtotal = value.items.reduce((acc, i) => acc + i.offer.price * i.quantity, 0);
       // Tarifa de envío de la florería hacia la comunidad seleccionada (misma regla que al crear el pedido)
       const fee = getDeliveryFee(value.florist, selectedCommunity?.id);
+      const tax = computeTax(groupSubtotal, fee, taxSettings);
       groups.push({
         florist: value.florist,
         items: value.items,
         subtotal: groupSubtotal,
         deliveryFee: fee,
-        total: groupSubtotal + fee,
+        total: tax.total,
+        tax,
       });
     });
 
     return groups;
-  }, [items, selectedCommunity]);
+  }, [items, selectedCommunity, taxSettings]);
 
   const isMultiFloristCart = groupedByFlorist.length > 1;
 
@@ -177,11 +188,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }): Promise<Order[]> => {
     const createdOrders: Order[] = [];
 
+    // Se vuelve a leer la configuración: si el administrador la cambió mientras el comprador
+    // estaba en el checkout, se actualiza la pantalla en lugar de cobrar un total distinto.
+    const latestTax = await repository.getTaxSettings();
+    const sameTax = (a: TaxSettings, b: TaxSettings) =>
+      a.rate === b.rate && a.pricesIncludeTax === b.pricesIncludeTax &&
+      a.applyToShipping === b.applyToShipping && a.taxName === b.taxName;
+    if (!sameTax(latestTax, taxSettings)) {
+      setTaxSettings(latestTax);
+      throw new Error('La configuración de impuestos se actualizó. Revisa el nuevo total antes de pagar.');
+    }
+
     for (const group of groupedByFlorist) {
       // Costo de entrega específico para la comunidad elegida
       const deliveryFee =
         params.deliveryMethod === 'delivery' ? getDeliveryFee(group.florist, params.deliveryCommunityId) : 0;
-      const totalAmount = group.subtotal + deliveryFee;
+      const tax = computeTax(group.subtotal, deliveryFee, latestTax);
+      const totalAmount = tax.total;
 
       const orderItems = group.items.map((cartItem) => ({
         id: `item-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -219,6 +242,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         status: 'awaiting_payment',
         paymentStatus: 'pending',
         whatsappMessageSent: false,
+        ...orderTaxFields(tax),
       });
 
       createdOrders.push(created);
@@ -241,6 +265,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         subtotal,
         groupedByFlorist,
         isMultiFloristCart,
+        taxSettings,
         createCheckoutOrders,
       }}
     >

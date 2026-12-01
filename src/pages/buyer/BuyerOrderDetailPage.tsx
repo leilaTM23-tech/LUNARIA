@@ -4,6 +4,8 @@ import { repository } from '../../services/repository';
 import { Order } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { generateWhatsAppOrderUrl } from '../../utils/whatsapp';
+import { orderProductsSubtotal, orderTaxBreakdown, formatMXN } from '../../utils/taxes';
+import { TaxLine } from '../../components/common/TaxLine';
 import { startOnlinePayment } from '../../services/payments';
 import {
   CreditCard,
@@ -205,7 +207,7 @@ export const BuyerOrderDetailPage: React.FC = () => {
               <div className="flex justify-between text-[#665E58]">
                 <span>Subtotal de flores:</span>
                 <span className="tabular-nums font-semibold text-[#2C2825]">
-                  ${(order.totalAmount - order.deliveryFee).toLocaleString('es-MX')} MXN
+                  {formatMXN(orderProductsSubtotal(order))} MXN
                 </span>
               </div>
               <div className="flex justify-between text-[#665E58]">
@@ -214,10 +216,11 @@ export const BuyerOrderDetailPage: React.FC = () => {
                   {order.deliveryFee > 0 ? `$${order.deliveryFee} MXN` : 'Sin costo (Recolección)'}
                 </span>
               </div>
+              <TaxLine tax={orderTaxBreakdown(order)} />
               <div className="flex justify-between text-sm font-bold text-[#2C2825] pt-2 border-t border-[#F2ECE4]">
                 <span>Total liquidado / acordado:</span>
                 <span className="tabular-nums text-lg text-[#B25E5C]">
-                  ${order.totalAmount.toLocaleString('es-MX')} MXN
+                  {formatMXN(order.totalAmount)} MXN
                 </span>
               </div>
             </div>

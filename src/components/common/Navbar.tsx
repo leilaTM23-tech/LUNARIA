@@ -295,6 +295,13 @@ export const Navbar: React.FC = () => {
                       >
                         Gestión de Catálogo
                       </Link>
+                      <Link
+                        to="/admin/impuestos"
+                        onClick={() => setIsUserMenuOpen(false)}
+                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                      >
+                        Configurador de Impuestos
+                      </Link>
                     </>
                   )}
 
