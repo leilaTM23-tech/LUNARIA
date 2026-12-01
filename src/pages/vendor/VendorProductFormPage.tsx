@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { repository } from '../../services/repository';
 import { ProductOffer, CatalogProduct, Florist } from '../../types';
-import { getFloralSvg } from '../../data/flowerImages';
+import { FLOWER_IMAGES, AVAILABLE_FLOWER_IMAGES, getFloralSvg } from '../../data/flowerImages';
 import { ArrowLeft, Save, Sparkles, Plus, X, Lock } from 'lucide-react';
 
 export const VendorProductFormPage: React.FC = () => {
@@ -31,6 +31,9 @@ export const VendorProductFormPage: React.FC = () => {
   ]);
   const [newOption, setNewOption] = useState('');
 
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string>('');
+  const [customUrlInput, setCustomUrlInput] = useState<string>('');
+
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -57,6 +60,9 @@ export const VendorProductFormPage: React.FC = () => {
             setPreparationTime(existing.preparationTime);
             setSameDayDelivery(existing.sameDayDelivery);
             setIsPublished(existing.isPublished);
+            if (existing.images && existing.images.length > 0) {
+              setSelectedImageUrl(existing.images[0]);
+            }
             if (existing.customizationOptions) {
               setOptions(existing.customizationOptions);
             }
@@ -66,6 +72,7 @@ export const VendorProductFormPage: React.FC = () => {
             setSelectedCatalogId(cpList[0].id);
             setTitle(`${cpList[0].name} — Especial`);
             setDescription(cpList[0].description);
+            setSelectedImageUrl(cpList[0].defaultImageUrl || FLOWER_IMAGES.roses);
           }
         }
       } finally {
@@ -81,6 +88,9 @@ export const VendorProductFormPage: React.FC = () => {
     if (found && !isEditing) {
       setTitle(`${found.name}`);
       setDescription(found.description);
+      if (found.defaultImageUrl) {
+        setSelectedImageUrl(found.defaultImageUrl);
+      }
     }
   };
 
@@ -104,9 +114,10 @@ export const VendorProductFormPage: React.FC = () => {
       const now = new Date().toISOString();
       const offerId = isEditing && id ? id : `off-${Date.now()}`;
 
-      // Determinar imagen ilustrativa según el catálogo
+      // Determinar imagen ilustrativa según selección o catálogo
       const chosenCatalog = catalog.find((c) => c.id === selectedCatalogId);
-      const defaultImg = chosenCatalog?.defaultImageUrl || getFloralSvg('roses');
+      const defaultImg = chosenCatalog?.defaultImageUrl || FLOWER_IMAGES.roses;
+      const finalImage = selectedImageUrl.trim() || defaultImg;
 
       const offerToSave: ProductOffer = {
         id: offerId,
@@ -117,7 +128,7 @@ export const VendorProductFormPage: React.FC = () => {
         price: Number(price),
         comparePrice: comparePrice ? Number(comparePrice) : undefined,
         stock: Number(stock),
-        images: [defaultImg],
+        images: [finalImage],
         preparationTime,
         sameDayDelivery,
         isPublished,
@@ -243,6 +254,107 @@ export const VendorProductFormPage: React.FC = () => {
             placeholder="Detalla cantidad de botones, follajes frescos, tipo de envoltura..."
             className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#EAE3D9] rounded-xl text-xs text-[#2C2825] focus:outline-none focus:border-[#5A735E]"
           />
+        </div>
+
+        {/* Fotografía del Arreglo Floral */}
+        <div className="pt-2 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#2C2825] mb-0.5">
+              Fotografía del arreglo floral *
+            </label>
+            <p className="text-[11px] text-[#8A8179]">
+              Selecciona una fotografía real de la colección Lunaria o ingresa el enlace de una foto personalizada de tu florería.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            {/* Vista previa de la imagen activa */}
+            <div className="md:col-span-4 bg-[#FAF8F5] border border-[#EAE3D9] rounded-2xl p-3 text-center">
+              <div className="text-[11px] font-medium text-[#7A736E] mb-2 flex items-center justify-between">
+                <span>Foto asignada</span>
+                {selectedImageUrl && (
+                  <span className="text-[10px] text-[#5A735E] font-semibold bg-[#EEF3EE] px-2 py-0.5 rounded">
+                    Activa
+                  </span>
+                )}
+              </div>
+              <div className="aspect-4/3 rounded-xl overflow-hidden bg-white border border-[#EAE3D9] shadow-xs relative">
+                <img
+                  src={selectedImageUrl || FLOWER_IMAGES.roses}
+                  alt="Vista previa del arreglo floral"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+
+            {/* Selector de imágenes de catálogo y URL externa */}
+            <div className="md:col-span-8 space-y-4">
+              <div>
+                <span className="text-[11px] font-semibold text-[#2C2825] block mb-2">
+                  Fotografías reales Lunaria (Haz clic para seleccionar):
+                </span>
+                <div className="grid grid-cols-3 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto p-1 border border-[#EAE3D9] rounded-2xl bg-[#FAF8F5]">
+                  {AVAILABLE_FLOWER_IMAGES.map((imgOpt) => {
+                    const isCurrent = selectedImageUrl === imgOpt.url;
+                    return (
+                      <button
+                        key={imgOpt.id}
+                        type="button"
+                        onClick={() => setSelectedImageUrl(imgOpt.url)}
+                        className={`group relative p-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          isCurrent
+                            ? 'bg-white border-[#8C3D38] ring-2 ring-[#8C3D38]/20 shadow-xs'
+                            : 'bg-white/80 border-[#EAE3D9] hover:border-[#8C3D38]/50 hover:bg-white'
+                        }`}
+                      >
+                        <div className="aspect-4/3 rounded-lg overflow-hidden bg-[#FAF8F5] mb-1.5">
+                          <img
+                            src={imgOpt.url}
+                            alt={imgOpt.label}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                        </div>
+                        <div className="text-[10px] font-medium text-[#2C2825] truncate">
+                          {imgOpt.label}
+                        </div>
+                        <div className="text-[9px] text-[#8A8179] truncate">
+                          {imgOpt.category}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Opción de URL externa personalizada */}
+              <div className="pt-1">
+                <label className="block text-[11px] font-semibold text-[#2C2825] mb-1">
+                  O introduce una URL externa de imagen personalizada:
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={customUrlInput}
+                    onChange={(e) => setCustomUrlInput(e.target.value)}
+                    placeholder="https://ejemplo.com/fotos/mi-ramo.jpg"
+                    className="flex-1 px-3 py-2 bg-[#FAF8F5] border border-[#EAE3D9] rounded-xl text-xs text-[#2C2825] focus:outline-none focus:border-[#5A735E]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (customUrlInput.trim()) {
+                        setSelectedImageUrl(customUrlInput.trim());
+                      }
+                    }}
+                    className="px-3.5 py-2 bg-[#FAF0ED] text-[#8C3D38] border border-[#EAE3D9] text-xs font-semibold rounded-xl hover:bg-[#8C3D38] hover:text-white transition-colors cursor-pointer"
+                  >
+                    Usar URL
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Precios y Stock */}

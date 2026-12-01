@@ -34,6 +34,7 @@ export const ProductDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const [quantity, setQuantity] = useState(1);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -150,7 +151,7 @@ export const ProductDetailPage: React.FC = () => {
         <div className="lg:col-span-7 space-y-6">
           <div className="aspect-4/3 rounded-3xl overflow-hidden bg-white border border-[#EAE3D9] shadow-sm relative">
             <img
-              src={offer.images[0] || product.defaultImageUrl}
+              src={offer.images[selectedImageIndex] || offer.images[0] || product.defaultImageUrl}
               alt={offer.title}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
@@ -161,6 +162,31 @@ export const ProductDetailPage: React.FC = () => {
               </span>
             )}
           </div>
+
+          {/* Galería de miniaturas secundarias */}
+          {offer.images && offer.images.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {offer.images.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setSelectedImageIndex(idx)}
+                  className={`relative w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all cursor-pointer shrink-0 ${
+                    selectedImageIndex === idx
+                      ? 'border-[#8C3D38] ring-2 ring-[#8C3D38]/20'
+                      : 'border-[#EAE3D9] opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={img}
+                    alt={`${offer.title} miniatura ${idx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Ficha descriptiva y flores que contiene */}
           <div className="bg-white rounded-2xl p-6 border border-[#EAE3D9] space-y-4">
