@@ -1,6 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { CartItem, ProductOffer, CatalogProduct, Florist, Order, DeliveryMethod, Address } from '../types';
+import { CartItem, ProductOffer, CatalogProduct, Florist, Order, DeliveryMethod, Address, TaxSettings } from '../types';
 import { repository } from '../services/repository';
+import { computeTax, orderTaxFields, DEFAULT_TAX_SETTINGS, TaxBreakdown } from '../utils/taxes';
+import { useMarketplace } from './MarketplaceContext';
+
+const DEFAULT_DELIVERY_FEE = 50;
+
+/**
+ * Costo de envío de una florería hacia una comunidad: la tarifa de su zona activa
+ * para esa comunidad, o la tarifa por defecto si no tiene una zona específica.
+ * Úsala en TODO lugar que muestre o calcule envíos, para que lo que ve el comprador
+ * coincida con lo que se cobra en Stripe.
+ */
+export function getDeliveryFee(florist: Florist, communityId?: string): number {
+  const zone = florist.deliveryZones.find((dz) => dz.communityId === communityId && dz.isActive);
+  return zone ? zone.deliveryFee : DEFAULT_DELIVERY_FEE;
+}
 
 interface FloristOrderGroup {
   florist: Florist;
@@ -8,6 +23,7 @@ interface FloristOrderGroup {
   subtotal: number;
   deliveryFee: number;
   total: number;
+  tax: TaxBreakdown;
 }
 
 interface CartContextType {
@@ -20,6 +36,8 @@ interface CartContextType {
   subtotal: number;
   groupedByFlorist: FloristOrderGroup[];
   isMultiFloristCart: boolean;
+  /** Configuración de impuestos vigente (la define el administrador). */
+  taxSettings: TaxSettings;
   createCheckoutOrders: (params: {
     buyerId: string;
     buyerName: string;
@@ -41,6 +59,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const CART_STORAGE_KEY = 'lunaria_cart_items_v1';
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { selectedCommunity } = useMarketplace();
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
@@ -49,6 +68,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return [];
     }
   });
+
+  const [taxSettings, setTaxSettings] = useState<TaxSettings>(DEFAULT_TAX_SETTINGS);
+  useEffect(() => {
+    repository.getTaxSettings().then(setTaxSettings).catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -129,19 +153,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const groups: FloristOrderGroup[] = [];
     map.forEach((value) => {
       const groupSubtotal = value.items.reduce((acc, i) => acc + i.offer.price * i.quantity, 0);
-      // Tomamos la tarifa base de la primera zona activa de la florería o $45 por defecto
-      const defaultFee = value.florist.deliveryZones[0]?.deliveryFee || 45;
+      // Tarifa de envío de la florería hacia la comunidad seleccionada (misma regla que al crear el pedido)
+      const fee = getDeliveryFee(value.florist, selectedCommunity?.id);
+      const tax = computeTax(groupSubtotal, fee, taxSettings);
       groups.push({
         florist: value.florist,
         items: value.items,
         subtotal: groupSubtotal,
-        deliveryFee: defaultFee,
-        total: groupSubtotal + defaultFee,
+        deliveryFee: fee,
+        total: tax.total,
+        tax,
       });
     });
 
     return groups;
-  }, [items]);
+  }, [items, selectedCommunity, taxSettings]);
 
   const isMultiFloristCart = groupedByFlorist.length > 1;
 
@@ -162,13 +188,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }): Promise<Order[]> => {
     const createdOrders: Order[] = [];
 
+    // Se vuelve a leer la configuración: si el administrador la cambió mientras el comprador
+    // estaba en el checkout, se actualiza la pantalla en lugar de cobrar un total distinto.
+    const latestTax = await repository.getTaxSettings();
+    const sameTax = (a: TaxSettings, b: TaxSettings) =>
+      a.rate === b.rate && a.pricesIncludeTax === b.pricesIncludeTax &&
+      a.applyToShipping === b.applyToShipping && a.taxName === b.taxName;
+    if (!sameTax(latestTax, taxSettings)) {
+      setTaxSettings(latestTax);
+      throw new Error('La configuración de impuestos se actualizó. Revisa el nuevo total antes de pagar.');
+    }
+
     for (const group of groupedByFlorist) {
-      // Buscar costo de entrega específico para la comunidad elegida
-      const zone = group.florist.deliveryZones.find(
-        (dz) => dz.communityId === params.deliveryCommunityId && dz.isActive
-      );
-      const deliveryFee = params.deliveryMethod === 'delivery' ? (zone ? zone.deliveryFee : 50) : 0;
-      const totalAmount = group.subtotal + deliveryFee;
+      // Costo de entrega específico para la comunidad elegida
+      const deliveryFee =
+        params.deliveryMethod === 'delivery' ? getDeliveryFee(group.florist, params.deliveryCommunityId) : 0;
+      const tax = computeTax(group.subtotal, deliveryFee, latestTax);
+      const totalAmount = tax.total;
 
       const orderItems = group.items.map((cartItem) => ({
         id: `item-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -203,8 +239,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         scheduledTimeWindow: params.scheduledTimeWindow,
         cardMessage: params.cardMessage,
         specialNotes: params.specialNotes,
-        status: 'pending_contact',
+        status: 'awaiting_payment',
+        paymentStatus: 'pending',
         whatsappMessageSent: false,
+        ...orderTaxFields(tax),
       });
 
       createdOrders.push(created);
@@ -227,6 +265,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         subtotal,
         groupedByFlorist,
         isMultiFloristCart,
+        taxSettings,
         createCheckoutOrders,
       }}
     >

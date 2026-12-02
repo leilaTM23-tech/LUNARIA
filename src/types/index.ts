@@ -7,6 +7,7 @@ export type UserRole = 'buyer' | 'florist' | 'admin';
 
 export interface Profile {
   id: string;
+  authUserId?: string; // id de la cuenta de Supabase Auth vinculada a este perfil
   email: string;
   fullName: string;
   phone: string;
@@ -218,7 +219,8 @@ export interface ProductOffer {
 }
 
 export type OrderStatus =
-  | 'pending_contact'      // Pendiente de contacto
+  | 'awaiting_payment'     // Esperando pago en línea (Stripe)
+  | 'pending_contact'      // Pendiente de contacto (ya pagado)
   | 'contacted'            // Contactado
   | 'confirmed_by_vendor'  // Confirmado por vendedor
   | 'in_preparation'       // En preparación
@@ -227,6 +229,10 @@ export type OrderStatus =
   | 'cancelled';           // Cancelado
 
 export type DeliveryMethod = 'delivery' | 'pickup';
+
+export type PaymentStatus =
+  | 'pending'  // Pedido creado, pago aún no confirmado
+  | 'paid';    // Pago confirmado por Stripe
 
 export interface OrderItem {
   id: string;
@@ -272,8 +278,33 @@ export interface Order {
   status: OrderStatus;
   statusHistory: OrderStatusHistoryItem[];
   whatsappMessageSent: boolean;
+  // Pago en línea (Stripe Checkout)
+  paymentStatus: PaymentStatus;
+  paidAt?: string;
+  stripeSessionId?: string;
+  stripePaymentIntentId?: string;
+  // Impuesto aplicado al crear el pedido (copia de la configuración vigente en ese momento).
+  // Pedidos anteriores al configurador no los tienen.
+  taxName?: string;        // Ej. "IVA"
+  taxRate?: number;        // Ej. 0.16
+  taxIncluded?: boolean;   // true = el precio ya incluía el impuesto; false = se sumó al total
+  taxAmount?: number;      // Monto del impuesto en MXN
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Configuración global del cálculo de impuestos (una sola fila, id = 'default').
+ * La edita el administrador en /admin/impuestos.
+ */
+export interface TaxSettings {
+  id: string;
+  taxName: string;            // Nombre que ve el comprador, ej. "IVA"
+  rate: number;               // Tasa decimal: 0.16 = 16 %
+  pricesIncludeTax: boolean;  // true = los precios publicados ya incluyen el impuesto (lo usual en México)
+  applyToShipping: boolean;   // true = el envío también causa impuesto
+  updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CartItem {

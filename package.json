@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:supabase": "tsx scripts/test-supabase.ts"
+    "test:supabase": "tsx scripts/test-supabase.ts",
+    "seed:supabase": "tsx scripts/seed-supabase.ts",
+    "seed:auth": "tsx scripts/seed-auth.ts",
+    "test:flows": "tsx scripts/test-flows.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -23,6 +26,7 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-router-dom": "^7.18.5",
+    "stripe": "^23.2.0",
     "vite": "^8.3.0"
   },
   "devDependencies": {

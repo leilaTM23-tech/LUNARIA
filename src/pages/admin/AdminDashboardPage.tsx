@@ -13,6 +13,7 @@ import {
   Sparkles,
   ArrowRight,
   TrendingUp,
+  Percent,
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -138,7 +139,7 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Módulos de Acceso Rápido para Administración */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 text-xs">
         {[
           { label: 'Florerías', path: '/admin/florerias', icon: Store, desc: 'Aprobar/suspender' },
           { label: 'Usuarios', path: '/admin/usuarios', icon: Users, desc: 'Compradores y roles' },
@@ -146,6 +147,7 @@ export const AdminDashboardPage: React.FC = () => {
           { label: 'Catálogo', path: '/admin/catalogo', icon: Sparkles, desc: 'Categorías y maestros' },
           { label: 'Pedidos', path: '/admin/pedidos', icon: Package, desc: 'Supervisión global' },
           { label: 'Reportes', path: '/admin/reportes', icon: TrendingUp, desc: 'Estadísticas Tlaxcala' },
+          { label: 'Impuestos', path: '/admin/impuestos', icon: Percent, desc: 'Tasa de IVA y cálculo' },
         ].map((item) => (
           <Link
             key={item.path}
