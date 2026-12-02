@@ -165,157 +165,157 @@ export const Navbar: React.FC = () => {
 
             {/* User profile dropdown (solo con sesión iniciada) */}
             {currentUser && (
-            <div className="relative">
-              <button
-                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 text-xs font-medium text-[#2C2825] bg-white border border-[#EAE3D9] rounded-lg hover:border-[#D1C6BA] transition-colors cursor-pointer"
-              >
-                <div className="w-6 h-6 rounded-full bg-[#FAF0ED] text-[#B25E5C] flex items-center justify-center font-semibold text-xs">
-                  {currentUser.fullName.charAt(0)}
-                </div>
-                <span className="hidden sm:inline max-w-[100px] truncate">{currentUser.fullName}</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
-              </button>
-
-              {isUserMenuOpen && (
-                <div
-                  className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-[#EAE3D9] py-2 z-50 text-xs"
-                  onMouseLeave={() => setIsUserMenuOpen(false)}
+              <div className="relative">
+                <button
+                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                  className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 text-xs font-medium text-[#2C2825] bg-white border border-[#EAE3D9] rounded-lg hover:border-[#D1C6BA] transition-colors cursor-pointer"
                 >
-                  <div className="px-4 py-2 border-b border-[#EAE3D9]">
-                    <div className="font-semibold text-sm text-[#2C2825] truncate">{currentUser.fullName}</div>
-                    <div className="text-[#8A8179] truncate">{currentUser.email}</div>
-                    <div className="mt-1">
-                      <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-[#B25E5C]">
-                        Rol: {currentUser.role}
-                      </span>
+                  <div className="w-6 h-6 rounded-full bg-[#FAF0ED] text-[#B25E5C] flex items-center justify-center font-semibold text-xs">
+                    {currentUser.fullName.charAt(0)}
+                  </div>
+                  <span className="hidden sm:inline max-w-[100px] truncate">{currentUser.fullName}</span>
+                  <ChevronDown className="w-3 h-3 text-slate-400" />
+                </button>
+
+                {isUserMenuOpen && (
+                  <div
+                    className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-[#EAE3D9] py-2 z-50 text-xs"
+                    onMouseLeave={() => setIsUserMenuOpen(false)}
+                  >
+                    <div className="px-4 py-2 border-b border-[#EAE3D9]">
+                      <div className="font-semibold text-sm text-[#2C2825] truncate">{currentUser.fullName}</div>
+                      <div className="text-[#8A8179] truncate">{currentUser.email}</div>
+                      <div className="mt-1">
+                        <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-[#B25E5C]">
+                          Rol: {currentUser.role}
+                        </span>
+                      </div>
+                    </div>
+
+                    {currentUser.role === 'buyer' && (
+                      <>
+                        <Link
+                          to="/comprador/perfil"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5] hover:text-[#2C2825]"
+                        >
+                          Mi Perfil y Direcciones
+                        </Link>
+                        <Link
+                          to="/comprador/pedidos"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5] hover:text-[#2C2825]"
+                        >
+                          Historial de Pedidos
+                        </Link>
+                        <Link
+                          to="/carrito"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5] hover:text-[#2C2825]"
+                        >
+                          Mi Carrito ({totalItemsCount})
+                        </Link>
+                      </>
+                    )}
+
+                    {currentUser.role === 'florist' && (
+                      <>
+                        <Link
+                          to="/vendedor"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 font-medium text-[#5A735E] hover:bg-[#F2F6F3]"
+                        >
+                          Dashboard Vendedor
+                        </Link>
+                        <Link
+                          to="/vendedor/floreria"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Perfil de Mi Florería
+                        </Link>
+                        <Link
+                          to="/vendedor/productos"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Mis Productos
+                        </Link>
+                        <Link
+                          to="/vendedor/pedidos"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Pedidos Recibidos
+                        </Link>
+                        <Link
+                          to="/vendedor/inventario"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Control de Inventario
+                        </Link>
+                      </>
+                    )}
+
+                    {currentUser.role === 'admin' && (
+                      <>
+                        <Link
+                          to="/admin"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 font-medium text-[#8C3D38] hover:bg-[#FBF4F2]"
+                        >
+                          Dashboard Administrador
+                        </Link>
+                        <Link
+                          to="/admin/florerias"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Gestión de Florerías
+                        </Link>
+                        <Link
+                          to="/admin/pedidos"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Supervisión de Pedidos
+                        </Link>
+                        <Link
+                          to="/admin/comunidades"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Zonas de Cobertura
+                        </Link>
+                        <Link
+                          to="/admin/catalogo"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Gestión de Catálogo
+                        </Link>
+                        <Link
+                          to="/admin/impuestos"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
+                        >
+                          Configurador de Impuestos
+                        </Link>
+                      </>
+                    )}
+
+                    <div className="border-t border-[#EAE3D9] mt-1 pt-1">
+                      <button
+                        onClick={handleLogout}
+                        className="w-full text-left px-4 py-2 text-rose-700 hover:bg-rose-50 cursor-pointer"
+                      >
+                        Cerrar Sesión
+                      </button>
                     </div>
                   </div>
-
-                  {currentUser.role === 'buyer' && (
-                    <>
-                      <Link
-                        to="/comprador/perfil"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5] hover:text-[#2C2825]"
-                      >
-                        Mi Perfil y Direcciones
-                      </Link>
-                      <Link
-                        to="/comprador/pedidos"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5] hover:text-[#2C2825]"
-                      >
-                        Historial de Pedidos
-                      </Link>
-                      <Link
-                        to="/carrito"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5] hover:text-[#2C2825]"
-                      >
-                        Mi Carrito ({totalItemsCount})
-                      </Link>
-                    </>
-                  )}
-
-                  {currentUser.role === 'florist' && (
-                    <>
-                      <Link
-                        to="/vendedor"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 font-medium text-[#5A735E] hover:bg-[#F2F6F3]"
-                      >
-                        Dashboard Vendedor
-                      </Link>
-                      <Link
-                        to="/vendedor/floreria"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Perfil de Mi Florería
-                      </Link>
-                      <Link
-                        to="/vendedor/productos"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Mis Productos
-                      </Link>
-                      <Link
-                        to="/vendedor/pedidos"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Pedidos Recibidos
-                      </Link>
-                      <Link
-                        to="/vendedor/inventario"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Control de Inventario
-                      </Link>
-                    </>
-                  )}
-
-                  {currentUser.role === 'admin' && (
-                    <>
-                      <Link
-                        to="/admin"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 font-medium text-[#8C3D38] hover:bg-[#FBF4F2]"
-                      >
-                        Dashboard Administrador
-                      </Link>
-                      <Link
-                        to="/admin/florerias"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Gestión de Florerías
-                      </Link>
-                      <Link
-                        to="/admin/pedidos"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Supervisión de Pedidos
-                      </Link>
-                      <Link
-                        to="/admin/comunidades"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Zonas de Cobertura
-                      </Link>
-                      <Link
-                        to="/admin/catalogo"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Gestión de Catálogo
-                      </Link>
-                      <Link
-                        to="/admin/impuestos"
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="block px-4 py-2 text-[#4A443F] hover:bg-[#FAF8F5]"
-                      >
-                        Configurador de Impuestos
-                      </Link>
-                    </>
-                  )}
-
-                  <div className="border-t border-[#EAE3D9] mt-1 pt-1">
-                    <button
-                      onClick={handleLogout}
-                      className="w-full text-left px-4 py-2 text-rose-700 hover:bg-rose-50 cursor-pointer"
-                    >
-                      Cerrar Sesión
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
             )}
 
             {/* Mobile menu toggle */}
