@@ -380,6 +380,8 @@ export const CatalogPage: React.FC = () => {
                 const product =
                   catalogProducts.find((cp) => cp.id === offer.catalogProductId) || catalogProducts[0];
                 const florist = florists.find((f) => f.id === offer.floristId) || florists[0];
+                // Las florerías llegan del MarketplaceContext y pueden cargar después que las ofertas
+                if (!product || !florist) return null;
                 return (
                   <ProductCard
                     key={offer.id}

@@ -15,7 +15,7 @@ import {
   Star,
   CheckCircle2,
 } from 'lucide-react';
-import { getFloralSvg } from '../../data/flowerImages';
+import { productPhoto } from '../../data/flowerPhotos';
 
 export const HomePage: React.FC = () => {
   const { selectedCommunity, categories, florists } = useMarketplace();
@@ -137,7 +137,7 @@ export const HomePage: React.FC = () => {
               <div className="relative mx-auto max-w-md bg-white p-3 rounded-3xl shadow-xl border border-[#EAE3D9]">
                 <div className="aspect-4/3 rounded-2xl overflow-hidden bg-[#FAF6F0] relative">
                   <img
-                    src={getFloralSvg('roses')}
+                    src={productPhoto('cp-rosas-blush')}
                     alt="Ramo floral artesanal Lunaria"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
